@@ -14,7 +14,7 @@ USERNAME = os.getenv("ALEXANDRIE_USER", "")
 PASSWORD = os.getenv("ALEXANDRIE_PASSWORD", "")
 LOGIN_PATH = os.getenv("ALEXANDRIE_LOGIN_PATH", "/auth/login")
 
-mcp = FastMCP("Alexandrie")
+mcp = FastMCP("Alexandrie", host="0.0.0.0", port=8202)
 client = httpx.AsyncClient()
 
 

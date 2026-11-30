@@ -1,7 +1,7 @@
 # Alexandrie MCP Server
 
 Standalone MCP server for connecting AI agents to a self-hosted Alexandrie
-instance. It serves MCP over Server-Sent Events (SSE) on port `8000`.
+instance. It serves MCP over Server-Sent Events (SSE) on port `8202`.
 
 ## Configure
 
@@ -27,7 +27,7 @@ Build and start the container:
 docker compose up -d --build
 ```
 
-The MCP SSE endpoint will be available at `http://<MCP-server-IP>:8000/sse`.
+The MCP SSE endpoint will be available at `http://<MCP-server-IP>:8202/sse`.
 
 ## Deployment scenarios
 
@@ -64,11 +64,11 @@ docker compose -p alexandrie up -d --build
 In n8n, add/configure an **MCP Client** node and set its server URL to:
 
 ```text
-http://<MCP-server-IP>:8000/sse
+http://<MCP-server-IP>:8202/sse
 ```
 
 Replace `<MCP-server-IP>` with the address of the machine running this
-container. Ensure that port `8000` is reachable from n8n.
+container. Ensure that port `8202` is reachable from n8n.
 
 ## Available tools
 

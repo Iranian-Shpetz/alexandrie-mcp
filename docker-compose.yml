@@ -2,7 +2,7 @@ services:
   alexandrie-mcp:
     build: .
     ports:
-      - "8000:8000"
+      - "8202:8202"
     env_file:
       - .env
     restart: unless-stopped
