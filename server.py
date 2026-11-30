@@ -101,7 +101,7 @@ def _http_error_message(exc: httpx.HTTPError) -> str:
 async def create_note(
     title: str, markdown_content: str, parent_id: str | None = None
 ) -> str:
-    """Create a document note (role 3) in Alexandrie.
+    """Create a private document note (role 3) in Alexandrie.
 
     Args:
         title: The title to assign to the new note.
@@ -111,7 +111,12 @@ async def create_note(
     Returns:
         The created note's ID and URL, or a readable error message.
     """
-    payload = {"name": title, "content": markdown_content, "role": 3}
+    payload = {
+        "name": title,
+        "content": markdown_content,
+        "role": 3,
+        "accessibility": 1,
+    }
     if parent_id is not None:
         payload["parent_id"] = parent_id
 
@@ -169,18 +174,34 @@ async def get_note(note_id: str) -> str:
 
 
 @mcp.tool()
-async def search_notes(query: str) -> str:
+async def search_notes(
+    query: str, include_content: bool = False, limit: int = 20
+) -> str:
     """Search Alexandrie notes by text.
 
     Args:
-        query: Search text to pass to Alexandrie.
+        query: Search text, at least two characters long.
+        include_content: Also search note bodies and return matching excerpts.
+        limit: Maximum number of results, from 1 to 100.
 
     Returns:
         A JSON-formatted list of matching notes, or a readable error message.
     """
+    query = query.strip()
+    if len(query) < 2:
+        return "Error: Search query must be at least 2 characters."
+    if not 1 <= limit <= 100:
+        return "Error: Search limit must be between 1 and 100."
+
     try:
         response = await _request(
-            "GET", "/nodes/search", params={"q": query}
+            "GET",
+            "/nodes/search",
+            params={
+                "q": query,
+                "content": str(include_content).lower(),
+                "limit": limit,
+            },
         )
         result = _unwrap_payload(response.json())
         return json.dumps(result, ensure_ascii=False, indent=2)

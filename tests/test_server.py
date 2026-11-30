@@ -118,7 +118,12 @@ class AlexandrieAuthenticationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Created note ID: 123", result)
         self.assertEqual(
             self.node_payload,
-            {"name": "A title", "content": "Markdown body", "role": 3},
+            {
+                "name": "A title",
+                "content": "Markdown body",
+                "role": 3,
+                "accessibility": 1,
+            },
         )
 
     async def test_create_note_includes_api_validation_error(self) -> None:
@@ -131,6 +136,27 @@ class AlexandrieAuthenticationTests(unittest.IsolatedAsyncioTestCase):
         result = await server.get_note("123")
 
         self.assertEqual(result, "# Note")
+
+    async def test_search_notes_passes_supported_search_options(self) -> None:
+        result = await server.search_notes(
+            "query text", include_content=True, limit=7
+        )
+
+        self.assertEqual(result, "[]")
+        search_request = self.requests[-1]
+        self.assertEqual(search_request.url.path, "/api/nodes/search")
+        self.assertEqual(
+            dict(search_request.url.params),
+            {"q": "query text", "content": "true", "limit": "7"},
+        )
+
+    async def test_search_notes_rejects_invalid_query_or_limit(self) -> None:
+        short_query = await server.search_notes("x")
+        invalid_limit = await server.search_notes("query", limit=101)
+
+        self.assertIn("at least 2 characters", short_query)
+        self.assertIn("between 1 and 100", invalid_limit)
+        self.assertEqual(self.requests, [])
 
 
 if __name__ == "__main__":

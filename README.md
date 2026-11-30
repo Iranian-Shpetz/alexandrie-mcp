@@ -107,6 +107,8 @@ container. Ensure that port `8202` is reachable from n8n.
 
 ## Available tools
 
-- `create_note`: create a note, optionally under a parent node.
+- `create_note`: create a private note, optionally under a parent node.
 - `get_note`: retrieve a note's Markdown content.
-- `search_notes`: search notes by query.
+- `search_notes`: search notes with a query of at least two characters. Optional
+  `include_content` searches note bodies and returns matching excerpts;
+  `limit` controls results from 1 to 100 (default 20).
