@@ -44,13 +44,32 @@ class AlexandrieAuthenticationTests(unittest.IsolatedAsyncioTestCase):
                 if cookie == "Authorization=test-token-1":
                     return httpx.Response(401)
                 if cookie == "Authorization=test-token-2":
-                    return httpx.Response(200, json=[])
+                    return httpx.Response(
+                        200, json={"status": "success", "result": []}
+                    )
+
+            if request.url.path == "/api/nodes/123":
+                return httpx.Response(
+                    200,
+                    json={
+                        "status": "success",
+                        "result": {
+                            "node": {"id": "123", "content": "# Note"},
+                            "permissions": [],
+                        },
+                    },
+                )
 
             if request.url.path == "/api/nodes" and request.method == "POST":
                 self.node_payload = json.loads(request.content)
+                if not self.node_payload.get("name"):
+                    return httpx.Response(400, text="name is required")
                 return httpx.Response(
                     200,
-                    json={"id": "123", "name": self.node_payload["name"]},
+                    json={
+                        "status": "success",
+                        "result": {"id": "123", "name": self.node_payload["name"]},
+                    },
                 )
 
             return httpx.Response(404)
@@ -101,6 +120,17 @@ class AlexandrieAuthenticationTests(unittest.IsolatedAsyncioTestCase):
             self.node_payload,
             {"name": "A title", "content": "Markdown body"},
         )
+
+    async def test_create_note_includes_api_validation_error(self) -> None:
+        result = await server.create_note("", "Markdown body")
+
+        self.assertIn("400 Bad Request", result)
+        self.assertIn("Alexandrie response: name is required", result)
+
+    async def test_get_note_extracts_markdown_from_api_result(self) -> None:
+        result = await server.get_note("123")
+
+        self.assertEqual(result, "# Note")
 
 
 if __name__ == "__main__":

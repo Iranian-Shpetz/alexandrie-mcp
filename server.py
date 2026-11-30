@@ -80,9 +80,21 @@ async def _request(method: str, path: str, **kwargs: Any) -> httpx.Response:
 
 
 def _unwrap_payload(payload: Any) -> Any:
-    if isinstance(payload, dict) and isinstance(payload.get("data"), dict):
-        return payload["data"]
+    if isinstance(payload, dict):
+        if "result" in payload:
+            return payload["result"]
+        if "data" in payload:
+            return payload["data"]
     return payload
+
+
+def _http_error_message(exc: httpx.HTTPError) -> str:
+    message = f"Error communicating with Alexandrie: {exc}"
+    if isinstance(exc, httpx.HTTPStatusError):
+        response_body = exc.response.text.strip()
+        if response_body:
+            message += f"\nAlexandrie response: {response_body[:1000]}"
+    return message
 
 
 @mcp.tool()
@@ -116,7 +128,7 @@ async def create_note(
         note_url = result.get("url") or f"{API_URL}/nodes/{quote(str(note_id))}"
         return f"Created note ID: {note_id}\nURL: {note_url}"
     except httpx.HTTPError as exc:
-        return f"Error communicating with Alexandrie: {exc}"
+        return _http_error_message(exc)
     except AlexandrieConfigurationError as exc:
         return f"Configuration error: {exc}"
     except ValueError as exc:
@@ -139,12 +151,17 @@ async def get_note(note_id: str) -> str:
         )
         result = _unwrap_payload(response.json())
         if isinstance(result, dict):
-            markdown = result.get("markdown", result.get("content"))
+            note = result.get("node", result)
+            markdown = (
+                note.get("markdown", note.get("content"))
+                if isinstance(note, dict)
+                else None
+            )
             if markdown is not None:
                 return str(markdown)
         return json.dumps(result, ensure_ascii=False, indent=2)
     except httpx.HTTPError as exc:
-        return f"Error communicating with Alexandrie: {exc}"
+        return _http_error_message(exc)
     except AlexandrieConfigurationError as exc:
         return f"Configuration error: {exc}"
     except ValueError as exc:
@@ -168,7 +185,7 @@ async def search_notes(query: str) -> str:
         result = _unwrap_payload(response.json())
         return json.dumps(result, ensure_ascii=False, indent=2)
     except httpx.HTTPError as exc:
-        return f"Error communicating with Alexandrie: {exc}"
+        return _http_error_message(exc)
     except AlexandrieConfigurationError as exc:
         return f"Configuration error: {exc}"
     except ValueError as exc:
