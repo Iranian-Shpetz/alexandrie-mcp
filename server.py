@@ -101,7 +101,7 @@ def _http_error_message(exc: httpx.HTTPError) -> str:
 async def create_note(
     title: str, markdown_content: str, parent_id: str | None = None
 ) -> str:
-    """Create a note in Alexandrie.
+    """Create a document note (role 3) in Alexandrie.
 
     Args:
         title: The title to assign to the new note.
@@ -111,7 +111,7 @@ async def create_note(
     Returns:
         The created note's ID and URL, or a readable error message.
     """
-    payload = {"name": title, "content": markdown_content}
+    payload = {"name": title, "content": markdown_content, "role": 3}
     if parent_id is not None:
         payload["parent_id"] = parent_id
 

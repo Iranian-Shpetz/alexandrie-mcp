@@ -118,7 +118,7 @@ class AlexandrieAuthenticationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Created note ID: 123", result)
         self.assertEqual(
             self.node_payload,
-            {"name": "A title", "content": "Markdown body"},
+            {"name": "A title", "content": "Markdown body", "role": 3},
         )
 
     async def test_create_note_includes_api_validation_error(self) -> None:
