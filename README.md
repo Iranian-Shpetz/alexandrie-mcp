@@ -12,12 +12,19 @@ Copy-Item .env.example .env
 ```
 
 Set `ALEXANDRIE_API_URL`, `ALEXANDRIE_USER`, and `ALEXANDRIE_PASSWORD` in
-`.env`. The login endpoint defaults to `/auth/login`; if your Alexandrie
-deployment uses another path, set `ALEXANDRIE_LOGIN_PATH`.
+`.env`. The Alexandrie login endpoint defaults to `/auth` (with the API base
+URL ending in `/api`). Set `ALEXANDRIE_LOGIN_PATH` only if your deployment
+uses a different login path.
 
 The server authenticates through Alexandrie's login endpoint and retains the
-returned cookies in its HTTP client. It checks `/users/me` before requests and
-logs in again when the session is unauthorized.
+returned cookies in its HTTP client. It logs in before the first tool request
+and re-authenticates if Alexandrie returns `401 Unauthorized`.
+
+For an HTTP-only proof of concept, Alexandrie marks authentication cookies as
+`Secure` by default, so they will not be sent over plain HTTP. In the
+Alexandrie backend environment, set `ALLOW_UNSECURE=true` to allow cookies
+over HTTP. Use this only on a trusted local network; HTTP does not encrypt
+credentials or session cookies.
 
 ## Start
 

@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 from typing import Any
@@ -12,10 +13,12 @@ load_dotenv()
 API_URL = os.getenv("ALEXANDRIE_API_URL", "").rstrip("/")
 USERNAME = os.getenv("ALEXANDRIE_USER", "")
 PASSWORD = os.getenv("ALEXANDRIE_PASSWORD", "")
-LOGIN_PATH = os.getenv("ALEXANDRIE_LOGIN_PATH", "/auth/login")
+LOGIN_PATH = os.getenv("ALEXANDRIE_LOGIN_PATH", "/auth")
 
 mcp = FastMCP("Alexandrie", host="0.0.0.0", port=8202)
 client = httpx.AsyncClient()
+_auth_lock = asyncio.Lock()
+_authenticated = False
 
 
 class AlexandrieConfigurationError(Exception):
@@ -30,34 +33,48 @@ def _api_url(path: str) -> str:
     return f"{API_URL}/{path.lstrip('/')}"
 
 
-async def ensure_auth() -> None:
-    """Check the current cookie session and log in when it has expired."""
+async def ensure_auth(force: bool = False) -> None:
+    """Log in to Alexandrie when no valid cookie session is available."""
+    global _authenticated
+
     if not USERNAME or not PASSWORD:
         raise AlexandrieConfigurationError(
             "ALEXANDRIE_USER and ALEXANDRIE_PASSWORD must be configured."
         )
 
-    response = await client.get(_api_url("/users/me"))
-    if response.status_code == httpx.codes.UNAUTHORIZED:
-        login_response = await client.post(
-            _api_url(LOGIN_PATH),
-            json={"username": USERNAME, "password": PASSWORD},
-        )
-        login_response.raise_for_status()
+    if _authenticated and not force:
         return
 
-    response.raise_for_status()
+    async with _auth_lock:
+        if _authenticated and not force:
+            return
+
+        response = await client.post(
+            _api_url(LOGIN_PATH),
+            data={"username": USERNAME, "password": PASSWORD},
+        )
+        if response.status_code == httpx.codes.ACCEPTED:
+            raise AlexandrieConfigurationError(
+                "Alexandrie login requires additional authentication (HTTP 202)."
+            )
+        response.raise_for_status()
+        _authenticated = True
 
 
 async def _request(method: str, path: str, **kwargs: Any) -> httpx.Response:
+    global _authenticated
+
     await ensure_auth()
     response = await client.request(method, _api_url(path), **kwargs)
 
-    # The session may expire between the auth check and the requested operation.
+    # Alexandrie signals an expired cookie session with HTTP 401.
     if response.status_code == httpx.codes.UNAUTHORIZED:
-        await ensure_auth()
+        _authenticated = False
+        await ensure_auth(force=True)
         response = await client.request(method, _api_url(path), **kwargs)
 
+    if response.status_code == httpx.codes.UNAUTHORIZED:
+        _authenticated = False
     response.raise_for_status()
     return response
 
@@ -82,7 +99,7 @@ async def create_note(
     Returns:
         The created note's ID and URL, or a readable error message.
     """
-    payload = {"title": title, "content": markdown_content}
+    payload = {"name": title, "content": markdown_content}
     if parent_id is not None:
         payload["parent_id"] = parent_id
 
