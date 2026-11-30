@@ -1,6 +1,7 @@
 services:
   alexandrie-mcp:
     build: .
+    image: ${ALEXANDRIE_MCP_IMAGE:-ghcr.io/iranian-shpetz/alexandrie-mcp:latest}
     ports:
       - "8202:8202"
     env_file:

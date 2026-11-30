@@ -29,6 +29,34 @@ docker compose up -d --build
 
 The MCP SSE endpoint will be available at `http://<MCP-server-IP>:8202/sse`.
 
+## GitHub Container Registry (GHCR)
+
+The GitHub Actions workflow publishes the image to
+`ghcr.io/iranian-shpetz/alexandrie-mcp` on pushes to `main` and version tags
+such as `v1.0.0`. The `latest` tag tracks the default branch. To use a specific
+version, set `ALEXANDRIE_MCP_IMAGE` in `.env`:
+
+```env
+ALEXANDRIE_MCP_IMAGE=ghcr.io/iranian-shpetz/alexandrie-mcp:v1.0.0
+```
+
+For the default `latest` image (or the configured version), pull and start:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+The first published package may be private. To allow unauthenticated pulls,
+change the package visibility to public in its GitHub Packages settings.
+Otherwise, authenticate with GHCR on the deployment host before pulling:
+
+```sh
+docker login ghcr.io -u <github-username>
+```
+
+For local development, build from source with `docker compose up -d --build`.
+
 ## Deployment scenarios
 
 ### A. Standalone on another machine
