@@ -1,0 +1,16 @@
+services:
+  alexandrie-mcp:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+    # Scenario A (standalone): use the default Compose network.
+    # Scenario B (side-by-side): uncomment the networks section below
+    # to use Alexandrie's existing external network.
+
+# networks:
+#   default:
+#     name: alexandrie-network
+#     external: true

@@ -1,0 +1,77 @@
+# Alexandrie MCP Server
+
+Standalone MCP server for connecting AI agents to a self-hosted Alexandrie
+instance. It serves MCP over Server-Sent Events (SSE) on port `8000`.
+
+## Configure
+
+Copy `.env.example` to `.env`, then set the Alexandrie API URL and credentials:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set `ALEXANDRIE_API_URL`, `ALEXANDRIE_USER`, and `ALEXANDRIE_PASSWORD` in
+`.env`. The login endpoint defaults to `/auth/login`; if your Alexandrie
+deployment uses another path, set `ALEXANDRIE_LOGIN_PATH`.
+
+The server authenticates through Alexandrie's login endpoint and retains the
+returned cookies in its HTTP client. It checks `/users/me` before requests and
+logs in again when the session is unauthorized.
+
+## Start
+
+Build and start the container:
+
+```sh
+docker compose up -d --build
+```
+
+The MCP SSE endpoint will be available at `http://<MCP-server-IP>:8000/sse`.
+
+## Deployment scenarios
+
+### A. Standalone on another machine
+
+Leave `docker-compose.yml` unchanged. Set `ALEXANDRIE_API_URL` in `.env` to
+the reachable IP address and port of Alexandrie, for example:
+
+```env
+ALEXANDRIE_API_URL=http://192.168.10.48:8201/api
+```
+
+Then run `docker compose up -d --build`.
+
+### B. Side-by-side on Alexandrie's Docker network
+
+Ensure the external Docker network `alexandrie-network` exists and the
+Alexandrie backend container is attached to it. Uncomment the `networks`
+section at the bottom of `docker-compose.yml`. In `.env`, use the backend
+container name as the host, for example:
+
+```env
+ALEXANDRIE_API_URL=http://alexandrie-backend:8201/api
+```
+
+Start the project with the requested Compose project name:
+
+```sh
+docker compose -p alexandrie up -d --build
+```
+
+## Connect from n8n
+
+In n8n, add/configure an **MCP Client** node and set its server URL to:
+
+```text
+http://<MCP-server-IP>:8000/sse
+```
+
+Replace `<MCP-server-IP>` with the address of the machine running this
+container. Ensure that port `8000` is reachable from n8n.
+
+## Available tools
+
+- `create_note`: create a note, optionally under a parent node.
+- `get_note`: retrieve a note's Markdown content.
+- `search_notes`: search notes by query.
